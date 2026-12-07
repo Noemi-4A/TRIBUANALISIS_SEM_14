@@ -1,0 +1,7 @@
+Flask>=3.0,<4
+gunicorn>=22.0,<24
+Werkzeug>=3.0
+openpyxl>=3.1
+pandas>=2.0
+reportlab>=4.0
+xlrd>=2.0.1
