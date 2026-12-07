@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="reports-page">
+  <header class="reports-hero">
+    <div class="reports-hero-copy">
+      <span class="eyebrow">REPORTES Y RESULTADOS</span>
+      <h1>Informes tributarios</h1>
+      <p>Consulta y descarga informes técnicos de las operaciones analizadas, con el cálculo de reparos, efecto tributario y sustento normativo.</p>
+    </div>
+    <img class="reports-hero-art" src="{{ url_for('static',filename='images/tax-reports-hero.png') }}" alt="" aria-hidden="true">
+  </header>
+
+  <div class="reports-layout">
+    <main class="reports-main">
+      <section class="reports-list-card">
+        <div class="reports-list-heading">
+          <div class="reports-section-heading">
+            <span class="reports-heading-icon" aria-hidden="true">
+              <svg viewBox="0 0 32 32"><path d="M5 6c5-2 9-1 11 2v19c-2-3-6-4-11-2V6Zm22 0c-5-2-9-1-11 2v19c2-3 6-4 11-2V6Z"/></svg>
+            </span>
+            <div><h2>Informes generados</h2><p>Consulta y descarga los informes elaborados en la plataforma.</p></div>
+          </div>
+          <form class="reports-search" method="get" action="{{ url_for('informes') }}">
+            <label class="sr-only" for="reports-search-input">Buscar informe</label>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
+            <input id="reports-search-input" type="search" name="q" value="{{ q }}" placeholder="Buscar por código, empresa u operación...">
+            <button type="submit" class="sr-only">Buscar</button>
+          </form>
+        </div>
+        <div class="reports-table-wrap">
+          <table class="reports-table">
+            <thead><tr><th>Código</th><th>Empresa</th><th>Operación / tema</th><th>Fecha</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <tbody>
+              {% for report in saved_reports %}
+              <tr>
+                <td><span class="report-code">{{ report.report_code or ('INF-%03d'|format(report.id)) }}</span></td>
+                <td class="report-company">{{ report.company or report.case_company or 'Informe general' }}</td>
+                <td>{{ report.operation_type or report.case_operation or report.case_category or 'Informe consolidado' }}</td>
+                <td class="report-date">{{ report.created_at[:10].split('-')|reverse|join('/') }}</td>
+                <td><span class="report-status"><i aria-hidden="true"></i>Generado</span></td>
+                <td>
+                  <div class="report-actions">
+                    <a href="{{ url_for('descargar_informe_guardado',report_id=report.id,preview=1) }}" target="_blank" rel="noopener" title="Previsualizar informe" aria-label="Previsualizar {{ report.report_code or ('INF-%03d'|format(report.id)) }}">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/></svg>
+                    </a>
+                    <a href="{{ url_for('descargar_informe_guardado',report_id=report.id) }}" title="Descargar PDF" aria-label="Descargar {{ report.report_code or ('INF-%03d'|format(report.id)) }}">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 19v2h16v-2"/></svg>
+                    </a>
+                  </div>
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="6"><div class="reports-empty"><b>{% if q %}No se encontraron informes{% else %}Aún no hay informes generados{% endif %}</b><p>{% if q %}Prueba con otro código, empresa u operación.{% else %}Los informes disponibles para consulta y descarga aparecerán aquí.{% endif %}</p></div></td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="reports-table-footer">
+          <span>Mostrando {{ range_start }} – {{ range_end }} de {{ total_reports }} informes</span>
+          {% if page_count > 1 %}
+          <nav class="reports-pagination" aria-label="Paginación de informes">
+            <a class="reports-page-arrow" href="{{ url_for('informes',q=q,page=1) }}" aria-label="Primera página">«</a>
+            <a class="reports-page-arrow" href="{{ url_for('informes',q=q,page=page-1 if page>1 else 1) }}" aria-label="Página anterior">‹</a>
+            {% for number in page_numbers %}
+            <a href="{{ url_for('informes',q=q,page=number) }}" class="{% if number==page %}active{% endif %}" {% if number==page %}aria-current="page"{% endif %}>{{ number }}</a>
+            {% endfor %}
+            <a class="reports-page-arrow" href="{{ url_for('informes',q=q,page=page+1 if page<page_count else page_count) }}" aria-label="Página siguiente">›</a>
+            <a class="reports-page-arrow" href="{{ url_for('informes',q=q,page=page_count) }}" aria-label="Última página">»</a>
+          </nav>
+          {% endif %}
+        </div>
+      </section>
+    </main>
+
+    <aside class="reports-aside">
+      <section class="reports-contents-card">
+        <div class="reports-section-heading">
+          <span class="reports-heading-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32"><path d="m16 3 12 7-12 7L4 10l12-7Zm-12 12 12 7 12-7M4 20l12 7 12-7"/></svg>
+          </span>
+          <div><h2>Contenido del informe</h2><p>Estructura del informe tributario (Semana 14)</p></div>
+        </div>
+        <ul class="reports-content-list">
+          <li>Datos de la empresa y operación</li>
+          <li>Descripción y análisis de los hechos</li>
+          <li>Evaluación tributaria <small>(gastos no deducibles, limitados o condicionados)</small></li>
+          <li>Intereses y EBITDA tributario <small>(de corresponder)</small></li>
+          <li>Operaciones con países o territorios de baja o nula imposición / paraísos fiscales</li>
+          <li>Determinación del reparo y efecto tributario</li>
+          <li>Base normativa y conclusiones</li>
+          <li>Recomendaciones</li>
+        </ul>
+      </section>
+      <a class="reports-word-button" href="{{ url_for('descargar_plantilla_informe') }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 19v2h16v-2"/></svg>
+        Descargar plantilla de informe (Word)
+      </a>
+    </aside>
+  </div>
+
+  {% if effect %}
+  <section class="panel effect-result">
+    <div class="section-head"><div><span class="eyebrow">ESTIMACIÓN GUARDADA · {{ effect.exercise_year }}</span><h2>{{ effect.company }}</h2></div><a class="btn-outline" href="{{ url_for('informe_resumen_pdf',effect_id=effect.id,company=effect.company,year=effect.exercise_year) }}">Descargar PDF con esta estimación</a></div>
+    <div class="stats-grid result-stats"><div class="stat-card"><span>Adiciones ingresadas</span><b>{{ '%.2f'|format(effect.results.additions) }}</b></div><div class="stat-card"><span>Deducciones ingresadas</span><b>{{ '%.2f'|format(effect.results.deductions) }}</b></div><div class="stat-card blue"><span>Renta neta imponible estimada</span><b>{{ '%.2f'|format(effect.results.taxable_income) }}</b></div><div class="stat-card rose"><span>Impuesto estimado</span><b>{{ '%.2f'|format(effect.results.estimated_tax) }}</b></div><div class="stat-card lavender"><span>Escenario sin adiciones</span><b>{{ '%.2f'|format(effect.results.baseline_tax) }}</b></div><div class="stat-card amber"><span>Diferencia estimada</span><b>{{ '%.2f'|format(effect.results.tax_difference) }}</b></div></div>
+    <div class="notice notice-wine">Cálculo aritmético con los datos ingresados. No constituye determinación del Impuesto a la Renta; verifica pérdidas, tasa, reglas sectoriales y cualquier ajuste especial.</div>
+  </section>
+  {% endif %}
+
+  <details class="reports-tax-effect">
+    <summary>Estimación del efecto en renta imponible</summary>
+    <p>No se presume una tasa ni se calcula impuesto definitivo.</p>
+    <form method="post" action="{{ url_for('calcular_efecto_tributario') }}" class="panel tax-effect-form">
+      <div class="form-grid">
+        <div><label>Empresa *</label><input name="company" required placeholder="Razón social"></div>
+        <div><label>Ejercicio *</label><input type="number" name="exercise_year" min="2000" max="{{ current_year+1 }}" value="{{ current_year }}" required></div>
+        <div><label>Resultado contable antes de impuestos</label><input type="number" step="0.01" name="accounting_result" value="0" required></div>
+        <div><label>Adiciones tributarias (incluye reparos confirmados)</label><input type="number" step="0.01" min="0" name="additions" value="0" required></div>
+        <div><label>Deducciones tributarias</label><input type="number" step="0.01" min="0" name="deductions" value="0" required></div>
+        <div><label>Pérdidas compensables</label><input type="number" step="0.01" min="0" name="losses" value="0" required></div>
+        <div><label>Tasa aplicable (%) — ingresada por el usuario</label><input type="number" step="0.01" min="0" max="100" name="tax_rate" value="0" required></div>
+      </div>
+      <div class="form-actions"><button class="btn-primary">Calcular y guardar estimación</button></div>
+    </form>
+  </details>
+</div>
+{% endblock %}

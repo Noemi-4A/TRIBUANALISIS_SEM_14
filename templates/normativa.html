@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="normative-guide" id="normativeGuide">
+  {% set first_article = guide_articles[0] %}
+  {% set first_category = guide_categories[0] %}
+  <section class="guide-hero" aria-labelledby="guide-title">
+    <div class="guide-hero-copy">
+      <span class="eyebrow">BIBLIOTECA DE CONSULTA · FUENTES OFICIALES</span>
+      <h1 id="guide-title">Guía normativa</h1>
+      <p>Encuentra la norma, entiende su alcance y conecta cada operación con su ruta de revisión.</p>
+    </div>
+    <img class="guide-hero-art" src="{{ url_for('static', filename='images/normative-guide-hero.png') }}" alt="Libros de legislación tributaria, balanza de justicia, lupa y documentos">
+    <div class="guide-hero-stamp"><b>FUENTES</b><span>Norma · criterio · contexto</span></div>
+  </section>
+
+  <section class="guide-library" aria-label="Biblioteca normativa">
+    <div class="guide-tabs" role="tablist" aria-label="Filtrar por fuente normativa">
+      {% for category in guide_categories %}
+      <button class="guide-tab{% if loop.first %} active{% endif %}" type="button" role="tab"
+        id="guide-tab-{{ category.id }}" aria-controls="guideArticleList" aria-selected="{{ 'true' if loop.first else 'false' }}"
+        data-guide-category="{{ category.id }}">
+        <span class="guide-tab-icon" aria-hidden="true">
+          {% if category.id == 'lir' %}
+          <svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg>
+          {% elif category.id == 'rlir' %}
+          <svg viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v6h5M8 13h8m-8 4h6"/></svg>
+          {% elif category.id == 'sunat' %}
+          <svg viewBox="0 0 24 24"><path d="M3 21h18M5 18V8h14v10M3 8l9-5 9 5M8 11v4m4-4v4m4-4v4"/></svg>
+          {% else %}
+          <svg viewBox="0 0 24 24"><path d="M12 3v17m-7 0h14M5 6h14M8 6l-4 8h8L8 6Zm8 0-4 8h8l-4-8Z"/></svg>
+          {% endif %}
+        </span>
+        <span class="guide-tab-copy"><b>{{ category.short }}</b><small>{{ category.get('tab_label', category.label) }}</small></span>
+      </button>
+      {% endfor %}
+    </div>
+
+    <div class="guide-workspace">
+      <aside class="guide-list-panel" aria-label="Artículos disponibles">
+        <div class="guide-list-heading">
+          <span class="eyebrow">ÍNDICE DE CONSULTA · <b id="guideListShort">{{ first_category.short }}</b></span>
+          <span class="guide-result-count" id="guideResultCount">{{ guide_articles|selectattr('category', 'equalto', first_category.id)|list|length }} artículos</span>
+        </div>
+        <div class="guide-article-list" id="guideArticleList" role="listbox" aria-label="Selecciona una referencia normativa">
+          {% for article in guide_articles if article.category == first_category.id %}
+          <button type="button" class="guide-article-option{% if loop.first %} active{% endif %}" role="option"
+            aria-selected="{{ 'true' if loop.first else 'false' }}" data-guide-article="{{ article.id }}">
+            <span class="guide-option-icon" aria-hidden="true">§</span>
+            <span class="guide-option-copy"><b>{{ article.label }}</b><small>{{ article.subtitle }}</small></span>
+            <span class="guide-option-arrow" aria-hidden="true">›</span>
+          </button>
+          {% endfor %}
+        </div>
+        <div class="guide-empty-state" id="guideEmptyState" hidden>
+          <span aria-hidden="true">⌕</span><b>No encontramos coincidencias</b>
+          <p>Prueba con otra palabra o cambia la fuente seleccionada.</p>
+        </div>
+      </aside>
+
+      <article class="guide-detail-panel" id="guideDetailPanel" aria-live="polite">
+        <label class="guide-search">
+        <span aria-hidden="true">⌕</span>
+        <input id="guideSearch" type="search" placeholder="Buscar artículo, tema o palabra clave…" autocomplete="off" aria-label="Buscar en la fuente seleccionada">
+        <kbd>Ctrl K</kbd>
+        </label>
+        <div class="guide-detail-body">
+          <div class="guide-detail-top">
+            <div class="guide-detail-source"><span class="guide-source-mark">§</span><div><span>{{ first_category.short }} · FUENTE OFICIAL</span><b>{{ first_category.label }}</b></div></div>
+            <a class="guide-source-link" id="guideSourceLink" href="{{ first_article.url }}" target="_blank" rel="noopener noreferrer">{{ first_article.link_text }} <span aria-hidden="true">↗</span></a>
+          </div>
+          <h2 id="guideArticleTitle">{{ first_article.title }}</h2>
+          <p class="guide-article-subtitle" id="guideArticleSubtitle">{{ first_article.subtitle }}</p>
+          <section class="guide-interpretation">
+            <div>
+              <div class="guide-block-heading"><span class="guide-block-icon" aria-hidden="true">✧</span><h3>¿Qué establece?</h3></div>
+              <p id="guideArticleInterpretation">{{ first_article.interpretation }}</p>
+            </div>
+            <img src="{{ url_for('static', filename='images/normative-guide-interpretation.png') }}" alt="" aria-hidden="true">
+          </section>
+          <section class="guide-preferential-note" id="guidePreferentialNote" hidden>
+            <img src="{{ url_for('static', filename='images/normative-guide-preferential-regime.png') }}" alt="Ilustración de un régimen fiscal preferencial">
+            <div>
+              <div class="guide-block-heading"><span class="guide-block-icon" aria-hidden="true">◇</span><h3 id="guidePreferentialHeading"></h3></div>
+              <p id="guidePreferentialText"></p>
+            </div>
+          </section>
+          <section class="guide-summary-grid" aria-label="Resumen práctico del artículo">
+            <article class="guide-summary-card">
+              <div class="guide-summary-heading"><img src="{{ url_for('static', filename='images/normative-guide-purpose.png') }}" alt="" aria-hidden="true"><h3 id="guidePurposeHeading">Finalidad</h3></div>
+              <p id="guideArticlePurpose">{{ first_article.get('purpose', first_article.treatment) }}</p>
+            </article>
+            <article class="guide-summary-card">
+              <div class="guide-summary-heading"><img src="{{ url_for('static', filename='images/normative-guide-requirements.png') }}" alt="" aria-hidden="true"><h3 id="guidePointsHeading">Requisitos clave</h3></div>
+              <ul id="guideArticlePoints">{% for point in first_article.key_points %}<li>{{ point }}</li>{% endfor %}</ul>
+            </article>
+            <article class="guide-summary-card">
+              <div class="guide-summary-heading"><img src="{{ url_for('static', filename='images/normative-guide-example-card.png') }}" alt="" aria-hidden="true"><h3>Ejemplo práctico</h3></div>
+              <p id="guideArticleExample">{{ first_article.example }}</p>
+            </article>
+          </section>
+          <div class="guide-treatment-box" id="guideTreatmentBox"><span aria-hidden="true">!</span><p id="guideArticleTreatment">{{ first_article.treatment }}</p></div>
+          <section class="guide-related-section">
+            <div class="guide-block-heading"><span class="guide-block-icon" aria-hidden="true">↗</span><h3>Normas relacionadas</h3></div>
+            <div class="guide-related-links" id="guideRelatedLinks"></div>
+          </section>
+          <p class="guide-disclaimer"><b>Nota académica:</b> resumen didáctico, no transcripción literal ni asesoría tributaria. Confirma la versión y vigencia aplicables al ejercicio.</p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <div class="notice notice-wine guide-final-notice">
+    <b>Revisa antes de concluir.</b> La clasificación preliminar de la plataforma no determina por sí sola la deducibilidad ni una obligación tributaria. Verifica hechos, modificatorias, disposiciones transitorias, convenios y criterios oficiales aplicables al periodo.
+  </div>
+  <script type="application/json" id="guideArticlesData">{{ guide_articles|tojson }}</script>
+  <script type="application/json" id="guideCategoriesData">{{ guide_categories|tojson }}</script>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/normative-guide.js') }}" defer></script>{% endblock %}

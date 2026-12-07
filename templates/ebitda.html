@@ -1,0 +1,256 @@
+{% extends 'base.html' %}
+{% block content %}
+{% set exception_type = form_values.get('exception_type', 'none') if form_values else 'none' %}
+{% set carry_form_rows = form_values.get('carry_lots', []) if form_values else [] %}
+{% if not carry_form_rows %}{% set carry_form_rows = [{'source_year':'','amount':''}] %}{% endif %}
+<div class="ebitda-page">
+  <section class="ebitda-banner">
+    <div class="ebitda-banner-copy">
+      <span class="eyebrow">MÓDULO DE FINANCIAMIENTO</span>
+      <h1>Intereses y EBITDA tributario</h1>
+      <p>Calcula el límite del 30%, evalúa los intereses deducibles y controla los intereses arrastrados del ejercicio, según la normativa vigente.</p>
+    </div>
+    <img class="ebitda-banner-art" src="{{ url_for('static',filename='images/interest-ebitda-hero.png') }}" alt="Calculadora financiera, monedas y reporte de porcentajes">
+  </section>
+
+  <form method="post" action="{{ url_for('intereses_ebitda') }}" class="ebitda-workspace" id="ebitdaForm">
+    <div class="ebitda-input-column">
+      <section class="panel ebitda-section">
+        <div class="ebitda-section-heading">
+          <span class="analysis-step">01</span>
+          <span class="ebitda-section-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32"><path d="M7 28V6.5A2.5 2.5 0 0 1 9.5 4h13A2.5 2.5 0 0 1 25 6.5V28M4 28h24M12 9h2m5 0h2m-9 5h2m5 0h2m-9 5h2m5 0h2m-7 9v-5h4v5"/></svg>
+          </span>
+          <div><h2>Ejercicio y contribuyente</h2><p>Información de la operación financiera.</p></div>
+        </div>
+        <div class="ebitda-fields ebitda-general-fields">
+          <div><label>Empresa <span class="required-mark">*</span></label><input name="company" required placeholder="Razón social" value="{{ form_values.get('company','') }}"></div>
+          <div><label>Ejercicio gravable <span class="required-mark">*</span></label><input type="number" name="exercise_year" min="2021" max="2100" value="{{ form_values.get('exercise_year',current_year) }}" required></div>
+        </div>
+      </section>
+
+      <section class="panel ebitda-section">
+        <div class="ebitda-section-heading">
+          <span class="analysis-step">02</span>
+          <span class="ebitda-section-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32"><ellipse cx="11" cy="24" rx="7" ry="3"/><path d="M4 20v4m14-4v4M4 17c0-1.7 3.1-3 7-3s7 1.3 7 3-3.1 3-7 3-7-1.3-7-3Zm11-7c0-1.7 3.1-3 7-3s7 1.3 7 3-3.1 3-7 3"/><path d="M15 10v3m14-3v11c0 1.7-3.1 3-7 3-1.5 0-2.8-.2-3.9-.6M15 14v4m14-1c0 1.7-3.1 3-7 3s-7-1.3-7-3"/></svg>
+          </span>
+          <div><h2>Base para el EBITDA del ejercicio anterior</h2><p>Registra los componentes del EBITDA tributario.</p></div>
+        </div>
+        <div class="ebitda-fields ebitda-prior-fields">
+          <div><label>Renta neta tributaria anterior</label><input class="amount-input" type="text" inputmode="decimal" name="prior_taxable_income" required placeholder="0.00" value="{{ form_values.get('prior_taxable_income','') }}"></div>
+          <div><label>Pérdidas compensables aplicadas</label><input class="amount-input" type="text" inputmode="decimal" name="prior_losses" required placeholder="0.00" value="{{ form_values.get('prior_losses','') }}"></div>
+          <div><label>Gastos por intereses computables del año anterior</label><input class="amount-input" type="text" inputmode="decimal" name="prior_interest_expense" required placeholder="0.00" value="{{ form_values.get('prior_interest_expense','') }}"></div>
+          <div><label>Ingresos por intereses gravados del año anterior</label><input class="amount-input" type="text" inputmode="decimal" name="prior_interest_income" required placeholder="0.00" value="{{ form_values.get('prior_interest_income','') }}"></div>
+          <div><label>Intereses netos no deducidos del año anterior</label><input class="amount-input" type="text" inputmode="decimal" name="prior_interest_nondeductible" required placeholder="0.00" value="{{ form_values.get('prior_interest_nondeductible','') }}"><small>Excluye del EBITDA el importe del interés neto que no fue deducible en ese ejercicio.</small></div>
+          <div><label>Depreciación tributaria</label><input class="amount-input" type="text" inputmode="decimal" name="prior_depreciation" required placeholder="0.00" value="{{ form_values.get('prior_depreciation','') }}"></div>
+          <div><label>Amortización tributaria</label><input class="amount-input" type="text" inputmode="decimal" name="prior_amortization" required placeholder="0.00" value="{{ form_values.get('prior_amortization','') }}"></div>
+        </div>
+      </section>
+
+      <section class="panel ebitda-section">
+        <div class="ebitda-section-heading">
+          <span class="analysis-step">03</span>
+          <span class="ebitda-section-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32"><rect x="7" y="3" width="18" height="26" rx="2"/><path d="M11 7h10v5H11zm1 10h2m5 0h2m-9 4h2m5 0h2m-9 4h2m5 0h2"/></svg>
+          </span>
+          <div><h2>Intereses y arrastres del ejercicio evaluado</h2><p>Registra los intereses del ejercicio y verifica el arrastre, si corresponde.</p></div>
+        </div>
+        <div class="ebitda-fields ebitda-current-fields">
+          <div><label>Gastos por intereses computables del ejercicio</label><input class="amount-input" type="text" inputmode="decimal" name="current_interest_expense" required placeholder="0.00" value="{{ form_values.get('current_interest_expense','') }}"></div>
+          <div><label>Ingresos por intereses gravados del ejercicio</label><input class="amount-input" type="text" inputmode="decimal" name="current_interest_income" required placeholder="0.00" value="{{ form_values.get('current_interest_income','') }}"></div>
+          <div><label>Ingresos por intereses exonerados o inafectos del ejercicio</label><input class="amount-input" type="text" inputmode="decimal" name="current_exempt_interest_income" required placeholder="0.00" value="{{ form_values.get('current_exempt_interest_income','') }}"><small>Registra el total de ingresos por intereses exonerados/inafectos.</small></div>
+          <div><label>Importe excluido de ese total por el artículo 37(a)(3)</label><input class="amount-input" type="text" inputmode="decimal" name="excluded_exempt_interest_income" required placeholder="0.00" value="{{ form_values.get('excluded_exempt_interest_income','') }}"><small>Solo los supuestos legales excluidos (por ejemplo, ciertos valores adquiridos por mandato legal/BCRP o que no superen el umbral TAMN aplicable).</small></div>
+        </div>
+        <div class="carry-lots-wrap">
+          <div class="carry-lots-heading"><div><b>Arrastres por ejercicio de origen</b><small>Se utilizan primero los más antiguos. Cada saldo vence al concluir sus cuatro ejercicios inmediatos siguientes.</small></div><button type="button" class="btn-outline carry-add-button" id="addCarryLot">+ Agregar arrastre</button></div>
+          <div id="carryLots">
+            {% for lot in carry_form_rows %}
+            <div class="carry-lot-row">
+              <div><label>Importe pendiente</label><input class="amount-input" type="text" inputmode="decimal" name="carried_interest[]" placeholder="0.00" value="{{ lot.get('amount','') }}"></div>
+              <div><label>Ejercicio de origen</label><input type="number" min="2000" max="2100" name="carry_year[]" placeholder="Ej. 2023" value="{{ lot.get('source_year','') }}"></div>
+              <button type="button" class="carry-remove-button" aria-label="Quitar arrastre">×</button>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="exception-box ebitda-exception">
+          <label for="exception_type">Evaluación preliminar de excepciones del artículo 37(a)(2)</label>
+          <select name="exception_type" id="exception_type">
+            <option value="none" {% if exception_type=='none' %}selected{% endif %}>No identificada / pendiente de verificar</option>
+            <option value="financial_entity" {% if exception_type=='financial_entity' %}selected{% endif %}>Sistema financiero, seguros o factoring elegible</option>
+            <option value="income_threshold" {% if exception_type=='income_threshold' %}selected{% endif %}>Ingresos netos no mayores a 2,500 UIT</option>
+            <option value="ppp_developer" {% if exception_type=='ppp_developer' %}selected{% endif %}>Proyecto de infraestructura/servicios en APP (D. Leg. 1224)</option>
+            <option value="project_assets" {% if exception_type=='project_assets' %}selected{% endif %}>Intereses de financiamiento de proyecto en activos</option>
+            <option value="qualified_bonds" {% if exception_type=='qualified_bonds' %}selected{% endif %}>Emisión de valores mobiliarios con oferta pública</option>
+            <option value="unclassified" {% if exception_type=='unclassified' %}selected{% endif %}>Otra / no determinada</option>
+          </select>
+          <div id="incomeThresholdWrap"><label for="net_income_uit">Ingresos netos del ejercicio (UIT)</label><input class="amount-input" type="text" inputmode="decimal" name="net_income_uit" id="net_income_uit" placeholder="0.00" value="{{ form_values.get('net_income_uit','') or '' }}"></div>
+          <div id="specialInterestWrap"><label for="special_interest_amount">Intereses del ejercicio asociados a este supuesto (S/)</label><input class="amount-input" type="text" inputmode="decimal" name="special_interest_amount" id="special_interest_amount" placeholder="0.00" value="{{ form_values.get('special_interest_amount','') or '' }}"><small>Se registran para revisión; no se excluyen automáticamente del límite.</small></div>
+          <div id="qualifiedBondWrap" class="qualified-bond-check">
+            <label for="qualified_bond_primary_offer">¿Oferta pública primaria en el territorio nacional?</label>
+            <select name="qualified_bond_primary_offer" id="qualified_bond_primary_offer"><option value="desconocido" {% if form_values.get('qualified_bond_primary_offer','desconocido')=='desconocido' %}selected{% endif %}>Pendiente de verificar</option><option value="si" {% if form_values.get('qualified_bond_primary_offer')=='si' %}selected{% endif %}>Sí</option><option value="no" {% if form_values.get('qualified_bond_primary_offer')=='no' %}selected{% endif %}>No</option></select>
+            <label for="qualified_bond_nominative">¿Los valores emitidos son nominativos?</label>
+            <select name="qualified_bond_nominative" id="qualified_bond_nominative"><option value="desconocido" {% if form_values.get('qualified_bond_nominative','desconocido')=='desconocido' %}selected{% endif %}>Pendiente de verificar</option><option value="si" {% if form_values.get('qualified_bond_nominative')=='si' %}selected{% endif %}>Sí</option><option value="no" {% if form_values.get('qualified_bond_nominative')=='no' %}selected{% endif %}>No</option></select>
+            <label for="qualified_bond_unrelated_investors">Inversionistas no vinculados a quienes se colocó la emisión (mínimo 5)</label>
+            <input type="number" min="0" step="1" name="qualified_bond_unrelated_investors" id="qualified_bond_unrelated_investors" value="{{ form_values.get('qualified_bond_unrelated_investors','') }}">
+          </div>
+          <div id="exceptionDetailWrap"><label for="exception_detail">Datos del supuesto y evidencia a validar</label><textarea name="exception_detail" id="exception_detail" rows="2" placeholder="Describe el supuesto legal, contrato/registro/documentos y la evidencia disponible. La selección no confirma por sí sola la excepción.">{{ form_values.get('exception_detail','') }}</textarea></div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="panel ebitda-reference">
+      <div class="ebitda-reference-title">
+        <span aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg></span>
+        <h2>Regla de referencia</h2>
+      </div>
+      <h3>¿Qué calcula?</h3>
+      <ul class="ebitda-rule-list">
+        <li><span aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg></span><p><b>Interés neto:</b> gastos computables menos ingresos gravados; si es negativo, no se transforma en gasto deducible.</p></li>
+        <li><span aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg></span><p><b>EBITDA tributario anterior:</b> renta neta tras pérdidas + interés neto deducible computable + depreciación y amortización tributarias.</p></li>
+        <li><span aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg></span><p><b>Límite referencial:</b> 30% del EBITDA tributario del ejercicio anterior, sujeto a las excepciones y reglas vigentes.</p></li>
+      </ul>
+      <div class="ebitda-formula">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="3" width="22" height="26" rx="2"/><path d="M9 7h14v5H9zm2 10h2m6 0h2m-10 4h2m6 0h2m-10 4h2m6 0h2"/></svg>
+        <b>Intereses deducibles ≤ 30% × EBITDA tributario anterior</b>
+      </div>
+      <div class="ebitda-assumption">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="m16 4 12 6-12 6L4 10zM4 16l12 6 12-6M4 22l12 6 12-6"/></svg>
+        <p>El cálculo es preliminar. Los intereses no deducidos del EBITDA anterior se excluyen; los arrastres se asignan por antigüedad y los vencidos no se utilizan. Las excepciones requieren verificar sus requisitos y evidencia conforme al ejercicio. Para los importes, usa coma o punto decimal (por ejemplo, 1.234,56 o 1,234.56).</p>
+      </div>
+      <a class="ebitda-source-link" href="{{ url_for('normativa') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5M8 12h8m-8 4h6"/></svg>Consultar fuentes oficiales (LIR, Rgto. y SUNAT) <span aria-hidden="true">→</span></a>
+    </aside>
+
+    <div class="ebitda-actions">
+      <a class="btn-outline" href="{{ url_for('dashboard') }}">Cancelar</a>
+      <a class="btn-outline" href="{{ url_for('historial',tab='intereses') }}">Ver historial guardado</a>
+      <button type="submit" class="btn-primary"><span aria-hidden="true">➤</span>Calcular y guardar</button>
+    </div>
+  </form>
+
+  {% if result %}
+  <div class="section-head"><div><span class="eyebrow">RESULTADO GUARDADO · {{ result.exercise_year }}</span><h2>{{ result.company }}</h2></div></div>
+  <div class="notice notice-wine">{{ result.status }}</div>
+  <div class="stats-grid result-stats">
+    <div class="stat-card"><span>EBITDA tributario anterior</span><b>{{ result.ebitda|money }}</b></div>
+    <div class="stat-card blue"><span>Límite referencial (30%)</span><b>{{ result.limit|money }}</b></div>
+    <div class="stat-card"><span>Gastos por intereses actuales</span><b>{{ result.current_interest_expense|money }}</b></div>
+    <div class="stat-card blue"><span>Ingresos por intereses gravados</span><b>{{ result.current_interest_income|money }}</b></div>
+    <div class="stat-card"><span>Intereses netos del ejercicio</span><b>{{ result.current_net_interest|money }}</b></div>
+    <div class="stat-card lavender"><span>Estimación bajo límite ordinario</span><b>{{ result.deductible_total|money }}</b><small>Corriente: {{ result.allowed_current|money }} · Arrastre usado: {{ result.allowed_carry|money }}</small></div>
+    <div class="stat-card rose"><span>Exceso corriente no deducido</span><b>{{ result.excess_current|money }}</b><small>Por límite del 30%: {{ result.excess_current_by_limit|money }}</small></div>
+    <div class="stat-card gray"><span>Arrastre disponible pendiente</span><b>{{ result.carry_remaining|money }}</b><small>Saldo vencido excluido: {{ result.expired_carry|money }}</small></div>
+  </div>
+  <div class="panel chart-card"><h3>Comparación de intereses y capacidad referencial</h3><canvas id="interestChart" data-chart-values='{{ [result.current_net_interest,result.carry_remaining+result.allowed_carry,result.deductible_total,result.limit]|tojson }}'></canvas><p class="muted mt-2">Ingresos exonerados/inafectos considerados como ajuste: {{ result.exempt_interest_offset|money }} · Arrastre utilizado por antigüedad: {{ result.allowed_carry|money }}</p></div>
+  <section class="panel ebitda-calculation-detail">
+    <div class="section-head"><div><span class="eyebrow">TRAZABILIDAD DEL CÁLCULO</span><h2>Operaciones matemáticas aplicadas</h2></div></div>
+    <div class="table-responsive"><table class="table elegant"><thead><tr><th>Concepto</th><th>Datos y fórmula</th><th>Resultado (S/)</th></tr></thead><tbody>
+      <tr><td>Renta neta luego de pérdidas</td><td>máx. (renta neta anterior − pérdidas aplicadas, 0)</td><td>{{ result.prior_tax_base|money }}</td></tr>
+      <tr><td>Interés neto computable anterior</td><td>máx. (intereses anteriores − ingresos gravados − intereses no deducidos, 0)</td><td>{{ result.prior_interest_computable|money }}</td></tr>
+      <tr><td>EBITDA tributario anterior</td><td>renta neta luego de pérdidas + interés neto computable + depreciación + amortización</td><td>{{ result.ebitda|money }}</td></tr>
+      <tr><td>Límite referencial</td><td>EBITDA anterior × 30%</td><td>{{ result.limit|money }}</td></tr>
+      <tr><td>Interés neto del ejercicio</td><td>{{ result.current_interest_expense|money }} − {{ result.current_interest_income|money }} = {{ result.current_interest_raw|money }}; valor computable no inferior a cero</td><td>{{ result.current_net_interest|money }}</td></tr>
+      <tr><td>Arrastres vigentes</td><td>Intereses pendientes por cohortes, aplicados del ejercicio más antiguo al más reciente; máximo cuatro ejercicios inmediatos siguientes.</td><td>{{ result.allowed_carry|money }} usados · {{ result.carry_remaining|money }} pendientes</td></tr>
+      <tr><td>Ingresos exonerados/inafectos</td><td>máx. (importe permitido por el límite − (ingresos exonerados/inafectos totales − importe legalmente excluido), 0)</td><td>{{ result.current_exempt_interest_income|money }} total − {{ result.excluded_exempt_interest_income|money }} excluido = {{ result.eligible_exempt_interest_income|money }} computable; ajuste {{ result.exempt_interest_offset|money }} · deducción estimada {{ result.deductible_total|money }}</td></tr>
+      <tr><td>Exceso corriente no deducido</td><td>interés neto actual − interés corriente asignado después del límite y el ajuste indicado</td><td>{{ result.excess_current|money }}</td></tr>
+      {% for lot in result.carry_lots %}<tr><td>Arrastre {{ lot.source_year }} (vence {{ lot.expiry_year }})</td><td>{{ lot.amount|money }} − {{ lot.used|money }} utilizados{% if lot.amount==lot.used and lot.remaining==0 %} · saldo agotado{% endif %}</td><td>{{ lot.remaining|money }} pendiente</td></tr>{% endfor %}
+    </tbody></table></div>
+    <div class="exception-result"><b>Excepciones evaluadas:</b> {{ result.exception_status }}{% if result.exception_type=='qualified_bonds' %}<p>Condiciones declaradas: oferta pública primaria {{ result.qualified_bond_check.primary_offer }} · valores nominativos {{ result.qualified_bond_check.nominative }} · inversionistas no vinculados {{ result.qualified_bond_check.unrelated_investors }}.</p>{% endif %}{% if result.special_interest_amount %}<p>Intereses asociados informados para revisión: S/ {{ result.special_interest_amount|money }}.</p>{% endif %}{% if result.exception_detail %}<p>{{ result.exception_detail }}</p>{% endif %}</div>
+    <div class="ebitda-interpretation"><b>Interpretación:</b> el resultado es preliminar. Bajo el escenario del límite ordinario, la estimación aritmética es S/ {{ result.deductible_total|money }}; queda S/ {{ result.excess_current|money }} de interés corriente sin asignar a deducción y S/ {{ result.carry_remaining|money }} de arrastre vigente pendiente. Confirma causalidad, devengo, documentación, excepción aplicable y tratamiento de ingresos exonerados/inafectos antes de cerrar el análisis.</div>
+    <div class="ebitda-result-actions"><a class="btn-outline" href="{{ url_for('informe_resumen_pdf',company=result.company,year=result.exercise_year) }}">Descargar informe PDF</a></div>
+  </section>
+  {% endif %}
+
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+const moneyFormatter=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+function parseAmountInput(value){let raw=value.trim().replace(/\s/g,'');if(!raw)return null;if(raw.includes(',')&&raw.includes('.')){raw=raw.lastIndexOf(',')>raw.lastIndexOf('.')?raw.replace(/\./g,'').replace(',','.'):raw.replace(/,/g,'');}else if(raw.includes(',')){raw=raw.replace(',','.');}const amount=Number(raw);return Number.isFinite(amount)?amount:null;}
+function bindMoneyInput(input){const format=()=>{const amount=parseAmountInput(input.value);if(amount!==null)input.value=moneyFormatter.format(amount);};input.addEventListener('blur',format);input.addEventListener('focus',()=>{const amount=parseAmountInput(input.value);if(amount!==null){input.value=String(amount);input.select();}});format();}
+let ebitdaInterestChart;
+function initEbitdaPage(page){
+  if(!page)return;
+  const form=page.querySelector('#ebitdaForm');
+  const exceptionSelect=page.querySelector('#exception_type');
+  const carryLots=page.querySelector('#carryLots');
+  const addCarryLot=page.querySelector('#addCarryLot');
+
+  function toggleException(){
+    const type=exceptionSelect.value,enabled=type!=='none',income=type==='income_threshold',special=type==='project_assets'||type==='qualified_bonds',bond=type==='qualified_bonds';
+    page.querySelector('#exceptionDetailWrap').style.display=enabled?'block':'none';
+    page.querySelector('#exception_detail').required=enabled;
+    page.querySelector('#incomeThresholdWrap').style.display=income?'block':'none';
+    page.querySelector('#net_income_uit').required=income;
+    page.querySelector('#specialInterestWrap').style.display=special?'block':'none';
+    page.querySelector('#special_interest_amount').required=special;
+    page.querySelector('#qualifiedBondWrap').style.display=bond?'grid':'none';
+    page.querySelector('#qualified_bond_primary_offer').required=bond;
+    page.querySelector('#qualified_bond_nominative').required=bond;
+    page.querySelector('#qualified_bond_unrelated_investors').required=bond;
+  }
+  exceptionSelect.addEventListener('change',toggleException);
+  toggleException();
+  page.querySelectorAll('.amount-input').forEach(bindMoneyInput);
+
+  function bindCarryRemove(button){
+    button.addEventListener('click',()=>{
+      const rows=carryLots.querySelectorAll('.carry-lot-row');
+      if(rows.length>1)button.closest('.carry-lot-row').remove();
+      else rows[0].querySelectorAll('input').forEach(input=>input.value='');
+    });
+  }
+  carryLots.querySelectorAll('.carry-remove-button').forEach(bindCarryRemove);
+  addCarryLot.addEventListener('click',()=>{
+    const row=document.createElement('div');
+    row.className='carry-lot-row';
+    row.innerHTML='<div><label>Importe pendiente</label><input class="amount-input" type="text" inputmode="decimal" name="carried_interest[]" placeholder="0.00"></div><div><label>Ejercicio de origen</label><input type="number" min="2000" max="2100" name="carry_year[]" placeholder="Ej. 2023"></div><button type="button" class="carry-remove-button" aria-label="Quitar arrastre">×</button>';
+    carryLots.appendChild(row);
+    bindMoneyInput(row.querySelector('.amount-input'));
+    bindCarryRemove(row.querySelector('.carry-remove-button'));
+  });
+
+  const chartCanvas=page.querySelector('#interestChart');
+  if(ebitdaInterestChart){ebitdaInterestChart.destroy();ebitdaInterestChart=null;}
+  if(chartCanvas&&window.Chart){
+    const values=JSON.parse(chartCanvas.dataset.chartValues);
+    ebitdaInterestChart=new Chart(chartCanvas,{type:'bar',data:{labels:['Interés neto actual','Arrastre disponible','Deducible total','Límite referencial'],datasets:[{data:values,backgroundColor:['#B85B72','#E8C7D1','#263D4B','#7A1E3C'],borderRadius:7}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});
+  }
+
+  form.addEventListener('submit',async event=>{
+    event.preventDefault();
+    const submitButton=form.querySelector('button[type="submit"]');
+    const originalLabel=submitButton.innerHTML;
+    submitButton.disabled=true;
+    submitButton.textContent='Calculando…';
+    try{
+      const response=await fetch(form.action,{method:'POST',body:new FormData(form),headers:{'X-Requested-With':'XMLHttpRequest'}});
+      const responseHtml=await response.text();
+      const parsed=new DOMParser().parseFromString(responseHtml,'text/html');
+      const nextPage=parsed.querySelector('.ebitda-page');
+      if(!response.ok||!nextPage)throw new Error('El servidor no pudo procesar el cálculo. Revisa la conexión e inténtalo nuevamente.');
+
+      const content=document.querySelector('.content');
+      content.querySelectorAll(':scope > .alert').forEach(alert=>alert.remove());
+      const nextAlerts=parsed.querySelectorAll('.content > .alert');
+      nextAlerts.forEach(alert=>content.insertBefore(alert.cloneNode(true),content.firstChild));
+      page.replaceWith(nextPage);
+      history.replaceState(null,'',form.action);
+      initEbitdaPage(nextPage);
+      const feedback=nextPage.querySelector('.result-stats')||nextPage.querySelector('.ebitda-workspace');
+      feedback.scrollIntoView({behavior:'smooth',block:'start'});
+    }catch(error){
+      const activeButton=document.querySelector('#ebitdaForm button[type="submit"]');
+      if(activeButton){activeButton.disabled=false;activeButton.innerHTML=originalLabel;}
+      const alert=document.createElement('div');
+      alert.className='alert alert-danger';
+      alert.textContent=error.message;
+      document.querySelector('.content').prepend(alert);
+    }
+  });
+}
+initEbitdaPage(document.querySelector('.ebitda-page'));
+</script>
+{% endblock %}

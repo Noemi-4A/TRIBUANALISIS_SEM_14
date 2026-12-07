@@ -1,0 +1,192 @@
+{% extends 'base.html' %}
+{% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">{% endblock %}
+{% block content %}
+{% set annex_count=jurisdictions|selectattr('is_annex1')|list|length %}
+<div class="jurisdiction-page">
+  <section class="jurisdiction-banner">
+    <div class="jurisdiction-banner-copy">
+      <span class="eyebrow">MÓDULO INTERNACIONAL · ANEXO 1</span>
+      <h1>Jurisdicciones especiales</h1>
+      <p>Consulta, registra y evalúa países o territorios de baja o nula imposición (Anexo 1) y paraísos fiscales, según la normativa vigente.</p>
+    </div>
+    <img class="jurisdiction-banner-art" src="{{ url_for('static',filename='images/jurisdictions-hero.png') }}" alt="Globo con marcadores de jurisdicción, monedas y lupa">
+    <div class="jurisdiction-banner-copy traceability-banner-copy" hidden>
+      <span class="eyebrow">MÓDULO INTERNACIONAL · ANEXO 1 ›</span>
+      <h1>Trazabilidad normativa</h1>
+      <p>Gestiona el historial de versiones del Anexo 1 de la LIR y la actualización del directorio de jurisdicciones especiales.</p>
+    </div>
+    <img class="jurisdiction-banner-art traceability-banner-art" src="{{ url_for('static',filename='images/jurisdictions-traceability-hero.png') }}" alt="Libro de referencia legal y calendario con marca de verificación" hidden>
+    <img class="jurisdiction-banner-badge" src="{{ url_for('static',filename='images/jurisdiction-warning.png') }}" alt="" aria-hidden="true">
+  </section>
+
+  <section class="jurisdiction-stat-cards" id="jurisdiction-summary-standard" aria-label="Resumen de jurisdicciones">
+    <article class="jurisdiction-stat-card jurisdiction-stat-count">
+      <span class="jurisdiction-stat-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="m16 4 12 6-12 6L4 10zM4 16l12 6 12-6M4 22l12 6 12-6"/></svg></span>
+      <div><b>{{ jurisdictions|length }}</b><strong>Jurisdicciones registradas</strong><small>(según Anexo 1 de la LIR)</small></div>
+    </article>
+    <article class="jurisdiction-stat-card">
+      <img class="jurisdiction-stat-palm" src="{{ url_for('static',filename='images/jurisdiction-warning.png') }}" alt="" aria-hidden="true">
+      <div><strong>Países o territorios<br> de baja o nula imposición</strong><small>{{ annex_count }} registrados en esta consulta</small></div>
+    </article>
+    <article class="jurisdiction-stat-card">
+      <span class="jurisdiction-stat-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M7 4h13l6 6v18H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M19 4v7h7M10 15h12m-12 4h8"/><circle cx="23" cy="23" r="5"/><path d="m21 23 1.3 1.3L25 21"/></svg></span>
+      <div><strong>Paraísos fiscales</strong><small>Revisa las reglas aplicables por jurisdicción y ejercicio.</small></div>
+    </article>
+  </section>
+  <section class="jurisdiction-stat-cards traceability-stat-cards" id="jurisdiction-summary-traceability" aria-label="Resumen de trazabilidad normativa" hidden>
+    <article class="jurisdiction-stat-card"><span class="jurisdiction-stat-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M8 4h12l6 6v18H8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M19 4v7h7M11 16h12m-12 5h9"/></svg></span><div><small>Versión vigente</small><strong>{{ annex_versions[0].version }}</strong></div></article>
+    <article class="jurisdiction-stat-card"><span class="jurisdiction-stat-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="4" y="7" width="24" height="21" rx="3"/><path d="M10 4v6m12-6v6M4 13h24m-17 5h4m-4 5h4"/></svg></span><div><small>Fecha de publicación</small><strong>{{ annex_versions[0].published }}</strong></div></article>
+    <article class="jurisdiction-stat-card traceability-total-card"><span class="jurisdiction-stat-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="m16 4 12 6-12 6L4 10zM4 16l12 6 12-6M4 22l12 6 12-6"/></svg></span><div><small>Total de jurisdicciones</small><b>{{ annex_count }}</b></div><span class="traceability-active-pill"><i></i>Activo</span></article>
+  </section>
+
+  <nav class="jurisdiction-tabs" role="tablist" aria-label="Secciones de jurisdicciones">
+    <button class="jurisdiction-tab" type="button" role="tab" aria-selected="false" aria-controls="jurisdiction-overview" data-jurisdiction-tab="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg>Mapa y directorio</button>
+    <button class="jurisdiction-tab" type="button" role="tab" aria-selected="false" aria-controls="jurisdiction-registry" data-jurisdiction-tab="registry"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l5 5v13H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v6h6M8 13h10m-10 4h10"/></svg>Jurisdicciones registradas</button>
+    <button class="jurisdiction-tab active" type="button" role="tab" aria-selected="true" aria-controls="jurisdiction-traceability" data-jurisdiction-tab="traceability"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Trazabilidad normativa</button>
+  </nav>
+
+  <section class="jurisdiction-registry-section" id="jurisdiction-registry" role="tabpanel" aria-label="Jurisdicciones registradas" hidden>
+  <section class="jurisdiction-forms jurisdiction-workspace" id="jurisdiction-forms" aria-label="Registro y evaluación de jurisdicciones">
+    <section class="panel jurisdiction-action-panel" id="add-jurisdiction">
+      <div class="jurisdiction-panel-heading">
+        <span class="jurisdiction-panel-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12"/><path d="M4.5 16h23M16 4a18 18 0 0 1 0 24M16 4a18 18 0 0 0 0 24M7.5 8.5h17m-17 15h17"/></svg></span>
+        <div><h2>Agregar jurisdicción</h2><p>Registra la fuente oficial y la vigencia revisada de la jurisdicción.</p></div>
+      </div>
+      <form method="post" class="jurisdiction-entry-form">
+        <input type="hidden" name="action" value="add">
+        <div class="jurisdiction-form-grid">
+          <div><label>Nombre <span class="required-mark">*</span></label><input name="name" required maxlength="120" placeholder="Ej. Islas Caimán"></div>
+          <div><label>Denominación oficial</label><input name="official_name" placeholder="Nombre oficial del país o territorio"></div>
+          <div><label>Tipo <span class="required-mark">*</span></label><input name="jurisdiction_type" list="jurisdictionTypes" value="País o territorio" required><datalist id="jurisdictionTypes"><option value="País o territorio"><option value="Territorio"><option value="Jurisdicción"><option value="Otro"></datalist></div>
+          <div><label>Base normativa / nota de revisión</label><input name="legal_basis" value="Pendiente de validación"></div>
+          <div><label>Fecha de vigencia</label><input type="date" name="effective_from"></div>
+          <div><label>Fuente oficial <span class="required-mark">*</span></label><div class="source-input-wrap"><input type="url" name="source" value="{{ annex_source }}" required><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6-9 9"/><path d="M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"/></svg></div></div>
+          <div><label>Latitud</label><input type="number" step="any" name="latitude" min="-90" max="90" placeholder="Ej. 19.3133"></div>
+          <div><label>Longitud</label><input type="number" step="any" name="longitude" min="-180" max="180" placeholder="Ej. -81.3744"></div>
+        </div>
+        <label class="check-label jurisdiction-check"><input type="checkbox" name="is_annex1"> Marcar en Anexo 1 según versión validada</label>
+        <button type="submit" class="btn-primary jurisdiction-submit"><span aria-hidden="true">＋</span>Agregar al directorio</button>
+      </form>
+    </section>
+
+    <section class="panel jurisdiction-action-panel regime-panel" id="regime-assessment">
+      <div class="jurisdiction-panel-heading">
+        <span class="jurisdiction-panel-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="m16 4 12 6-12 6L4 10zM4 16l12 6 12-6M4 22l12 6 12-6"/><path d="M16 16v12"/></svg></span>
+        <div><h2>Régimen fiscal preferencial</h2><p>Registra los hechos conocidos y las características del régimen.</p></div>
+      </div>
+      <form method="post" action="{{ url_for('evaluar_regimen') }}" class="regime-entry-form">
+        <div class="jurisdiction-form-grid">
+          <div><label>País o territorio <span class="required-mark">*</span></label><input name="jurisdiction" list="countryOptions" placeholder="Seleccione la jurisdicción" required><datalist id="countryOptions">{% for j in jurisdictions %}<option value="{{ j.name }}">{% endfor %}</datalist></div>
+          <div><label>Nombre del régimen <span class="required-mark">*</span></label><input name="regime_name" required placeholder="Ej. Régimen de baja imposición"></div>
+          <div><label>Transparencia tributaria</label><select name="transparency"><option value="desconocido">No determinado</option><option value="si">Sí / se cuenta con evidencia</option><option value="no">No / evidencia contraria</option></select></div>
+          <div><label>Intercambio de información</label><select name="information_exchange"><option value="desconocido">No determinado</option><option value="si">Sí / se cuenta con evidencia</option><option value="no">No / evidencia contraria</option></select></div>
+          <div><label>Imposición efectiva</label><select name="effective_tax"><option value="desconocido">No determinado</option><option value="si">Sí / se cuenta con evidencia</option><option value="no">No / evidencia contraria</option></select></div>
+          <div><label>Sustancia económica</label><select name="economic_substance"><option value="desconocido">No determinado</option><option value="si">Sí / se cuenta con evidencia</option><option value="no">No / evidencia contraria</option></select></div>
+          <div class="jurisdiction-form-wide"><label>Características del régimen y condiciones de acceso a beneficios</label><select name="access_conditions"><option value="desconocido">No determinado</option><option value="si">Sí / se cuenta con evidencia</option><option value="no">No / evidencia contraria</option></select></div>
+        </div>
+        <div class="jurisdiction-pending-notice"><span aria-hidden="true">i</span><p><b>Resultado:</b> pendiente de revisión normativa. Debe contrastarse con el texto vigente, sus condiciones y la evidencia del régimen.</p></div>
+        <div class="jurisdiction-form-actions"><button type="reset" class="btn-outline"><span aria-hidden="true">↻</span>Limpiar</button><button type="submit" class="btn-primary"><span aria-hidden="true">✓</span>Guardar evaluación</button></div>
+      </form>
+      {% if assessments %}<div class="jurisdiction-assessments"><b class="assessment-label">Evaluaciones recientes</b>{% for a in assessments %}<div class="recent-row"><div><b>{{ a.regime_name }}</b><small>{{ a.jurisdiction or 'Jurisdicción no consignada' }} · {{ a.created_at[:10] }}</small></div><span class="status">Pendiente</span></div>{% endfor %}</div>{% endif %}
+    </section>
+  </section>
+
+  <div class="section-head jurisdiction-registry-heading"><div><span class="eyebrow">BASE EDITABLE</span><h2>Jurisdicciones registradas</h2><p class="muted">Nombres, clasificación, norma, vigencia y fuente pueden actualizarse; cada cambio conserva su versión.</p></div></div>
+  <div class="panel"><div class="table-responsive"><table class="table elegant"><thead><tr><th>Jurisdicción</th><th>Clasificación</th><th>Base normativa</th><th>Vigencia</th><th>Fuente / actualización</th><th>Operaciones registradas</th><th>Edición</th></tr></thead><tbody>
+    {% for j in jurisdictions %}<tr><td><b>{{ j.official_name or j.name }}</b><small>{{ j.jurisdiction_type }}</small></td><td><span class="classification-pill">{{ 'Anexo 1' if j.is_annex1 else 'Evaluable' }}</span></td><td>{{ j.legal_basis or 'Pendiente de consignar' }}</td><td>{{ j.effective_from or 'Validar por ejercicio' }}</td><td>{% if j.source %}<a href="{{ j.source }}" target="_blank" rel="noopener">Consultar ↗</a>{% else %}Pendiente{% endif %}<small>Actualizado {{ j.updated_at[:10] }} · {{ j.version_count }} versión(es)</small></td><td>{{ j.operations }}</td><td><details class="edit-jurisdiction"><summary>Editar</summary><form method="post" class="mini-edit-form"><input type="hidden" name="action" value="edit"><input type="hidden" name="jurisdiction_id" value="{{ j.id }}"><label>Nombre</label><input name="name" required value="{{ j.name }}"><label>Denominación oficial</label><input name="official_name" value="{{ j.official_name or '' }}"><label>Tipo</label><input name="jurisdiction_type" value="{{ j.jurisdiction_type }}"><label>Base legal</label><input name="legal_basis" value="{{ j.legal_basis or '' }}"><label>Fecha de vigencia</label><input type="date" name="effective_from" value="{{ j.effective_from or '' }}"><label>Fuente URL</label><input type="url" name="source" value="{{ j.source or '' }}"><div class="form-grid"><div><label>Latitud</label><input type="number" step="any" name="latitude" value="{{ j.latitude or '' }}"></div><div><label>Longitud</label><input type="number" step="any" name="longitude" value="{{ j.longitude or '' }}"></div></div><label class="check-label"><input type="checkbox" name="is_annex1" {% if j.is_annex1 %}checked{% endif %}> Figura en Anexo 1 para la versión revisada</label><button class="btn-primary">Guardar cambios</button></form></details></td></tr>{% else %}<tr><td colspan="7">No hay jurisdicciones para mostrar.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+  </section>
+
+  <section class="jurisdiction-directory-section" id="jurisdiction-overview" role="tabpanel" aria-label="Mapa y directorio" hidden>
+    <div class="section-head"><div><span class="eyebrow">MAPA Y LISTADO</span><h2>Explora jurisdicciones</h2><p class="muted">La ubicación aproximada no determina el tratamiento tributario; valida la fuente por ejercicio.</p></div><a class="btn-outline" href="{{ annex_source }}" target="_blank" rel="noopener">Fuente oficial SUNAT ↗</a></div>
+    <div class="two-col jurisdiction-top">
+      <section class="panel map-panel"><div class="panel-head"><div><span class="eyebrow">MAPA DE REFERENCIA</span><h3>Ubicación geográfica</h3></div><span class="map-key">● Anexo 1 cargado</span></div><div id="jurisdictionMap" role="application" aria-label="Mapa interactivo con jurisdicciones del Anexo 1"></div><small class="field-help">Mapa interactivo de referencia; la ubicación aproximada no determina el tratamiento tributario.</small></section>
+      <section class="panel"><div class="panel-head"><div><span class="eyebrow">BÚSQUEDA Y FILTROS</span><h3>Directorio</h3></div></div><form class="filter-bar" method="get"><input name="q" value="{{ q }}" placeholder="Buscar jurisdicción"><button class="btn-outline">Buscar</button></form><div class="jurisdiction-list">{% for j in jurisdictions[:8] %}<button type="button" class="jurisdiction-chip" data-lat="{{ j.latitude or '' }}" data-lng="{{ j.longitude or '' }}" data-name="{{ j.name }}">{{ j.name }} <span>{{ 'Anexo 1' if j.is_annex1 else 'Por evaluar' }}</span></button>{% else %}<p class="muted">No hay resultados para esta búsqueda.</p>{% endfor %}</div></section>
+    </div>
+
+  </section>
+
+  <section class="jurisdiction-traceability-section" id="jurisdiction-traceability" role="tabpanel" aria-label="Trazabilidad normativa">
+    <div class="traceability-layout">
+      <section class="panel traceability-versions-panel">
+        <div class="traceability-panel-heading"><span class="jurisdiction-panel-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M8 4h12l6 6v18H8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M19 4v7h7M11 16h12m-12 5h12"/></svg></span><div><h2>Versiones registradas</h2><p>Registro de las actualizaciones del Anexo 1 y su fuente normativa.</p></div></div>
+        <div class="table-responsive"><table class="table elegant traceability-table"><thead><tr><th>Versión</th><th>Descripción</th><th>Fuente normativa</th><th>Vigencia</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+          {% for release in annex_versions %}<tr><td><b>{{ release.version }}</b></td><td>{{ release.description }}</td><td><span class="traceability-decree">{{ release.decree }}</span><a class="traceability-source-link" href="{{ annex_source }}" target="_blank" rel="noopener" aria-label="Consultar Anexo 1 vigente publicado por SUNAT">↗</a></td><td>Desde<br>{{ release.effective_from }}</td><td><span class="traceability-status {% if release.status == 'Vigente' %}is-current{% else %}is-historical{% endif %}"><i></i>{{ release.status }}</span></td><td><button class="traceability-view-button" type="button" data-annex-version="{{ release.year }}" aria-label="Ver detalles de {{ release.version }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></td></tr>{% endfor %}
+        </tbody></table></div>
+      </section>
+      <aside class="panel traceability-timeline-panel">
+        <div class="traceability-panel-heading"><span class="jurisdiction-panel-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12"/><path d="M16 9v8l5 3"/></svg></span><div><h2>Historial de actualizaciones</h2><p>Principales modificaciones del Anexo 1.</p></div></div>
+        <ol class="traceability-timeline">{% for release in annex_versions %}<li class="{% if loop.first %}is-current{% endif %}"><span class="timeline-marker" aria-hidden="true"></span><article><h3>{{ release.year }} – {{ release.decree }}</h3><p>{{ release.timeline }}</p></article></li>{% endfor %}</ol>
+      </aside>
+    </div>
+    <aside class="jurisdiction-legal-note"><span class="legal-note-icon" aria-hidden="true">i</span><p><strong>Importante:</strong> La inclusión de una jurisdicción en el Anexo 1 no implica automáticamente la no deducibilidad del gasto. Debe evaluarse el régimen aplicable, la sustancia económica y el cumplimiento de los requisitos de los artículos 86 y 87 de la LIR.</p><a class="btn-outline" href="{{ annex_source }}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6-9 9"/><path d="M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"/></svg>Consultar Anexo 1 (SUNAT)</a></aside>
+    <section class="panel traceability-audit-panel"><div class="section-head"><div><span class="eyebrow">REGISTRO DEL DIRECTORIO</span><h2>Cambios guardados</h2><p class="muted">Historial de ediciones ingresadas en esta plataforma; no sustituye la publicación oficial.</p></div></div><div class="table-responsive"><table class="table elegant"><thead><tr><th>Jurisdicción</th><th>Estado</th><th>Vigencia consignada</th><th>Fuente registrada</th><th>Fecha de edición</th></tr></thead><tbody>{% for version in versions %}<tr><td>{{ version.name }}</td><td>{{ 'Anexo 1' if version.is_annex1 else 'Evaluable' }}</td><td>{{ version.effective_from or 'Pendiente de validar' }}</td><td>{% if version.source %}<a href="{{ version.source }}" target="_blank" rel="noopener">Consultar fuente ↗</a>{% else %}Sin fuente registrada{% endif %}</td><td>{{ version.created_at[:10] }}</td></tr>{% else %}<tr><td colspan="5">Sin cambios registrados.</td></tr>{% endfor %}</tbody></table></div></section>
+  </section>
+
+  <dialog class="traceability-version-dialog" id="traceability-version-dialog" aria-labelledby="traceability-dialog-title">
+    <form method="dialog"><button class="traceability-dialog-close" aria-label="Cerrar">×</button></form>
+    <span class="eyebrow">HISTORIAL DEL ANEXO 1</span><h2 id="traceability-dialog-title"></h2><p class="traceability-dialog-description"></p><dl><div><dt>Fuente normativa</dt><dd class="traceability-dialog-decree"></dd></div><div><dt>Vigencia</dt><dd class="traceability-dialog-effective"></dd></div><div><dt>Publicación</dt><dd class="traceability-dialog-published"></dd></div><div><dt>Estado</dt><dd class="traceability-dialog-status"></dd></div></dl><a class="btn-primary" href="{{ annex_source }}" target="_blank" rel="noopener">Consultar Anexo 1 vigente en SUNAT ↗</a>
+  </dialog>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const jurisdictionTabs=document.querySelectorAll('[data-jurisdiction-tab]');
+const jurisdictionRegistry=document.getElementById('jurisdiction-registry');
+const jurisdictionOverview=document.getElementById('jurisdiction-overview');
+const jurisdictionTraceability=document.getElementById('jurisdiction-traceability');
+const standardBannerCopy=document.querySelector('.jurisdiction-banner-copy:not(.traceability-banner-copy)');
+const traceabilityBannerCopy=document.querySelector('.traceability-banner-copy');
+const standardBannerArt=document.querySelector('.jurisdiction-banner-art:not(.traceability-banner-art)');
+const traceabilityBannerArt=document.querySelector('.traceability-banner-art');
+const standardSummary=document.getElementById('jurisdiction-summary-standard');
+const traceabilitySummary=document.getElementById('jurisdiction-summary-traceability');
+const jurisdictionBadge=document.querySelector('.jurisdiction-banner-badge');
+let jurisdictionMap=null;
+function showJurisdictionView(view){
+  const overviewSelected=view==='overview';
+  const registrySelected=view==='registry';
+  const traceabilitySelected=view==='traceability';
+  document.querySelector('.jurisdiction-page').classList.toggle('traceability-view',traceabilitySelected);
+  jurisdictionOverview.hidden=!overviewSelected;
+  jurisdictionRegistry.hidden=!registrySelected;
+  jurisdictionTraceability.hidden=!traceabilitySelected;
+  standardBannerCopy.hidden=traceabilitySelected;
+  traceabilityBannerCopy.hidden=!traceabilitySelected;
+  standardBannerArt.hidden=traceabilitySelected;
+  traceabilityBannerArt.hidden=!traceabilitySelected;
+  jurisdictionBadge.hidden=traceabilitySelected;
+  standardSummary.hidden=traceabilitySelected;
+  traceabilitySummary.hidden=!traceabilitySelected;
+  jurisdictionTabs.forEach(tab=>{
+    const selected=tab.dataset.jurisdictionTab===view;
+    tab.classList.toggle('active',selected);
+    tab.setAttribute('aria-selected',selected?'true':'false');
+  });
+  if(overviewSelected&&jurisdictionMap)jurisdictionMap.invalidateSize();
+}
+jurisdictionTabs.forEach(tab=>tab.addEventListener('click',()=>showJurisdictionView(tab.dataset.jurisdictionTab)));
+showJurisdictionView('traceability');
+const map=L.map('jurisdictionMap',{scrollWheelZoom:false}).setView([18,0],2);
+jurisdictionMap=map;
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:12,attribution:'&copy; OpenStreetMap'}).addTo(map);
+const points={{ map_points|tojson }};
+const markers=[];
+points.forEach(point=>{const marker=L.circleMarker([point.lat,point.lng],{radius:6,color:'#7A1E3C',fillColor:'#B85B72',fillOpacity:.9,weight:2}).bindPopup('<b>'+point.name+'</b><br>Ubicación de referencia · Verifica el Anexo 1.').addTo(map);markers.push({name:point.name,marker:marker});});
+document.querySelectorAll('.jurisdiction-chip').forEach(button=>button.addEventListener('click',()=>{const lat=Number(button.dataset.lat),lng=Number(button.dataset.lng);if(Number.isFinite(lat)&&Number.isFinite(lng)){map.setView([lat,lng],7);const match=markers.find(item=>item.name===button.dataset.name);if(match)match.marker.openPopup();}}));
+const annexVersions={{ annex_versions|tojson }};
+const versionDialog=document.getElementById('traceability-version-dialog');
+document.querySelectorAll('[data-annex-version]').forEach(button=>button.addEventListener('click',()=>{
+  const release=annexVersions.find(item=>String(item.year)===button.dataset.annexVersion);
+  if(!release)return;
+  versionDialog.querySelector('#traceability-dialog-title').textContent=release.version;
+  versionDialog.querySelector('.traceability-dialog-description').textContent=release.description;
+  versionDialog.querySelector('.traceability-dialog-decree').textContent=release.decree;
+  versionDialog.querySelector('.traceability-dialog-effective').textContent=release.effective_from;
+  versionDialog.querySelector('.traceability-dialog-published').textContent=release.published;
+  versionDialog.querySelector('.traceability-dialog-status').textContent=release.status;
+  versionDialog.showModal();
+}));
+</script>
+{% endblock %}

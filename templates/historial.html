@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% block content %}
+{% macro history_page_url(target) -%}
+{{ url_for('historial',q=q,category=category,status=status,country=country,operation_type=operation_type,year=year,analysis_date=analysis_date,page=target) }}
+{%- endmacro %}
+{% macro interest_history_page_url(target) -%}
+{{ url_for('historial',tab='intereses',interest_q=interest_q,interest_year=interest_year,interest_page=target) }}
+{%- endmacro %}
+<div class="history-page">
+  <section class="history-banner">
+    <div class="history-banner-copy">
+      <span class="eyebrow">GESTIÓN DE OPERACIONES</span>
+      <h1>Historial de análisis</h1>
+      <p>Consulta, revisa y gestiona los análisis tributarios realizados en la plataforma.</p>
+    </div>
+    <img class="history-banner-art" src="{{ url_for('static',filename='images/history-analysis-hero.png') }}" alt="Laptop con reportes, carpetas y lupa">
+  </section>
+
+  <nav class="history-tabs" aria-label="Tipo de historial">
+    <a href="{{ url_for('historial',tab='operaciones') }}" class="{% if active_tab=='operaciones' %}active{% endif %}" {% if active_tab=='operaciones' %}aria-current="page"{% endif %}>Operaciones</a>
+    <a href="{{ url_for('historial',tab='intereses') }}" class="{% if active_tab=='intereses' %}active{% endif %}" {% if active_tab=='intereses' %}aria-current="page"{% endif %}>Intereses y EBITDA</a>
+  </nav>
+
+  {% if active_tab=='operaciones' %}
+  <section class="history-summary" aria-label="Resumen de análisis">
+    <article class="history-stat-card">
+      <span class="history-stat-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="7" y="6" width="18" height="23" rx="2"/><path d="M12 4h8v5h-8zM11 14h10m-10 5h10m-10 5h7"/></svg></span>
+      <div><b>{{ stats.total }}</b><span>Análisis registrados</span></div>
+    </article>
+    <article class="history-stat-card">
+      <span class="history-stat-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12"/><path d="m10 16 4 4 8-9"/></svg></span>
+      <div><b>{{ stats.completed }}</b><span>Concluidos</span></div>
+    </article>
+    <article class="history-stat-card">
+      <span class="history-stat-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12"/><path d="M16 9v8l5 3"/></svg></span>
+      <div><b>{{ stats.evaluating }}</b><span>En evaluación</span></div>
+    </article>
+    <article class="history-stat-card">
+      <span class="history-stat-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="m16 4 13 23H3L16 4Z"/><path d="M16 12v7m0 4h.01"/></svg></span>
+      <div><b>{{ stats.observations }}</b><span>Con observaciones</span></div>
+    </article>
+  </section>
+
+  <section class="panel history-filter-panel" aria-label="Filtros del historial">
+    <form method="get" class="history-filter-form">
+      <div class="history-filter-grid">
+        <div class="history-filter-search"><label for="history-query">Buscar análisis</label><div class="history-search-input"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input id="history-query" name="q" value="{{ q }}" placeholder="Código, empresa u operación..."></div></div>
+        <div><label for="history-operation">Tipo de análisis</label><select id="history-operation" name="operation_type"><option value="">Todos</option>{% for item in operation_types %}<option value="{{ item.operation_type }}" {% if operation_type==item.operation_type %}selected{% endif %}>{{ item.operation_type }}</option>{% endfor %}</select></div>
+        <div><label for="history-status">Estado</label><select id="history-status" name="status"><option value="">Todos</option><option value="Analizado" {% if status=='Analizado' %}selected{% endif %}>Concluido</option><option value="En revisión" {% if status=='En revisión' %}selected{% endif %}>En evaluación</option><option value="Pendiente" {% if status=='Pendiente' %}selected{% endif %}>Pendiente</option><option value="Con observaciones" {% if status=='Con observaciones' %}selected{% endif %}>Con observaciones</option></select></div>
+        <div><label for="history-date">Fecha de análisis</label><div class="history-date-input"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18m-13 4h3m-3 3h3"/></svg><input id="history-date" type="date" name="analysis_date" value="{{ analysis_date }}"></div></div>
+        <button class="btn-primary history-filter-submit" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6.5 7.5v5L10 20v-7.5L4 5Z"/></svg>Filtrar</button>
+      </div>
+      <details class="history-advanced-filters">
+        <summary>Más filtros</summary>
+        <div class="history-advanced-grid">
+          <div><label for="history-category">Clasificación preliminar</label><select id="history-category" name="category"><option value="">Todas</option>{% for item in categories %}<option value="{{ item.category }}" {% if category==item.category %}selected{% endif %}>{{ item.category }}</option>{% endfor %}</select></div>
+          <div><label for="history-country">País o territorio</label><select id="history-country" name="country"><option value="">Todos</option>{% for item in countries %}<option value="{{ item.supplier_country }}" {% if country==item.supplier_country %}selected{% endif %}>{{ item.supplier_country }}</option>{% endfor %}</select></div>
+          <div><label for="history-year">Ejercicio gravable</label><select id="history-year" name="year"><option value="">Todos</option>{% for item in years %}<option value="{{ item.tax_year }}" {% if year|string==item.tax_year|string %}selected{% endif %}>{{ item.tax_year }}</option>{% endfor %}</select></div>
+        </div>
+      </details>
+    </form>
+  </section>
+
+  <section class="panel history-results-panel" aria-label="Análisis registrados">
+    <div class="history-table-wrap"><table class="table elegant history-table"><thead><tr><th>Código</th><th>Empresa</th><th>Tipo de análisis</th><th>Operación analizada</th><th>Resultado</th><th>Fecha</th><th>Acciones</th></tr></thead><tbody>
+      {% for c in cases %}
+      {% set has_observations=c.status=='Con observaciones' or (c.repair or 0)>0 %}
+      {% set date_value=c.operation_date or c.created_at[:10] %}
+      <tr>
+        <td><span class="history-case-code">{{ c.code }}</span></td>
+        <td><strong class="history-company-name">{{ c.company }}</strong></td>
+        <td><span class="history-analysis-type"><span class="history-type-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5a13 13 0 0 1 0 17M12 3.5a13 13 0 0 0 0 17"/></svg></span>{{ c.operation_type or 'Análisis tributario' }}</span></td>
+        <td><span class="history-operation-description">{{ c.description or c.operation_type or c.category }}</span><small>{{ c.category }}</small></td>
+        <td>{% if has_observations %}<span class="history-result-status is-observation"><i></i>Con observaciones</span>{% elif c.status=='Analizado' %}<span class="history-result-status is-complete"><i></i>Concluido</span>{% else %}<span class="history-result-status is-review"><i></i>En evaluación</span>{% endif %}</td>
+        <td class="history-date">{% if date_value|length>=10 and date_value[4]=='-' %}{{ date_value[8:10] }}/{{ date_value[5:7] }}/{{ date_value[:4] }}{% else %}{{ date_value }}{% endif %}</td>
+        <td><div class="history-row-actions">
+          <a href="{{ url_for('ver_caso',case_id=c.id) }}" title="Visualizar análisis" aria-label="Visualizar {{ c.code }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></a>
+          <a href="{{ url_for('editar_caso',case_id=c.id) }}" title="Editar análisis" aria-label="Editar {{ c.code }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.5-1 11-11a2.1 2.1 0 0 0-3-3l-11 11L4 20Z"/></svg></a>
+          <a href="{{ url_for('informe_resumen_pdf',case_id=c.id) }}" title="Descargar PDF" aria-label="Descargar informe de {{ c.code }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 19v2h16v-2"/></svg></a>
+          <form method="post" action="{{ url_for('eliminar_caso',case_id=c.id) }}" onsubmit="return confirm('¿Eliminar este caso individual?')"><button title="Eliminar análisis" aria-label="Eliminar {{ c.code }}" class="history-delete-button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16m-10 4v7m4-7v7M6 7l1 14h10l1-14M9 7V4h6v3"/></svg></button></form>
+        </div></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7"><div class="empty"><span>▤</span><b>No hay operaciones que mostrar</b><p>Registra una operación o ajusta los filtros para consultar el historial.</p></div></td></tr>
+      {% endfor %}
+    </tbody></table></div>
+    <div class="history-table-footer"><span>Mostrando {{ range_start }} – {{ range_end }} de {{ total_filtered }} análisis</span>
+      {% if page_count>1 %}<nav class="history-pagination" aria-label="Páginas del historial">
+        <a class="history-page-arrow" href="{{ history_page_url(1) }}" aria-label="Primera página">«</a>
+        <a class="history-page-arrow" href="{{ history_page_url(page-1 if page>1 else 1) }}" aria-label="Página anterior">‹</a>
+        {% for page_number in page_numbers %}<a class="history-page-number {% if page_number==page %}active{% endif %}" href="{{ history_page_url(page_number) }}" {% if page_number==page %}aria-current="page"{% endif %}>{{ page_number }}</a>{% endfor %}
+        <a class="history-page-arrow" href="{{ history_page_url(page+1 if page<page_count else page_count) }}" aria-label="Página siguiente">›</a>
+        <a class="history-page-arrow" href="{{ history_page_url(page_count) }}" aria-label="Última página">»</a>
+      </nav>{% endif %}
+    </div>
+  </section>
+
+  <div class="section-head"><div><span class="eyebrow">GESTIÓN AGRUPADA</span><h2>Casos por empresa</h2><p class="muted">Eliminar una empresa borra sus casos, sin borrar los archivos de importación ni otras empresas.</p></div></div>
+  <div class="company-grid">{% for co in companies %}<div class="company-card"><div><b>{{ co.company }}</b><small>{{ co.total }} operaciones · S/ {{ '%.2f'|format(co.amount or 0) }}</small></div><form method="post" action="{{ url_for('eliminar_empresa') }}" onsubmit="return confirm('¿Eliminar todos los casos de {{ co.company }}?')"><input type="hidden" name="company" value="{{ co.company }}"><button class="btn-danger-soft">Eliminar empresa</button></form></div>{% else %}<div class="panel muted">Aún no hay empresas registradas.</div>{% endfor %}</div>
+  <div class="section-head"><div><span class="eyebrow">ARCHIVOS Y CARGAS</span><h2>Bloques de importación</h2><p class="muted">Cada archivo conserva su propio bloque; eliminarlo no afecta los casos manuales ni otros bloques.</p></div><a class="btn-outline" href="{{ url_for('importaciones') }}">⇧ Importar archivo</a></div>
+  <div class="panel">{% for b in batches %}<div class="batch-row"><div class="file-icon">▧</div><div class="batch-info"><b>{{ b.filename }}</b><small>{{ b.batch_code }} · {{ b.file_type|upper }} · {{ b.created_at[:16].replace('T',' ') }}</small></div><span class="batch-count">{{ b.total }} casos</span><form method="post" action="{{ url_for('eliminar_bloque',batch_id=b.id) }}" onsubmit="return confirm('¿Eliminar este bloque y sus casos asociados?')"><button class="btn-danger-soft">Eliminar bloque</button></form></div>{% else %}<div class="empty"><span>⇧</span><b>No hay bloques importados</b><p>Los archivos que cargues aparecerán aquí.</p></div>{% endfor %}</div>
+  <div class="danger-zone"><div><b>Eliminar todo el historial</b><p>Elimina casos, importaciones, adjuntos y reportes. Tu cuenta y perfil se conservarán.</p></div><form method="post" action="{{ url_for('eliminar_todo') }}" onsubmit="return confirm('Se eliminará todo tu historial. ¿Deseas continuar?') && confirm('Confirmación final: ¿eliminar definitivamente todos los registros?')"><button class="btn-danger">Eliminar todo el historial</button></form></div>
+  {% else %}
+  <section class="panel interest-history-panel" aria-label="Historial de cálculos de intereses y EBITDA">
+    <div class="interest-history-heading"><div><span class="eyebrow">CÁLCULOS GUARDADOS</span><h2>Intereses y EBITDA</h2><p>Consulta, vuelve a abrir o elimina los cálculos registrados en este módulo.</p></div><span class="interest-history-count">{{ total_interest_calculations }} registros</span></div>
+    <form method="get" class="interest-history-filter">
+      <input type="hidden" name="tab" value="intereses">
+      <div><label for="interest-history-query">Buscar empresa o ejercicio</label><input id="interest-history-query" name="interest_q" value="{{ interest_q }}" placeholder="Razón social o año..."></div>
+      <div><label for="interest-history-year">Ejercicio gravable</label><select id="interest-history-year" name="interest_year"><option value="">Todos los ejercicios</option>{% for item in interest_years %}<option value="{{ item.exercise_year }}" {% if interest_year|string==item.exercise_year|string %}selected{% endif %}>{{ item.exercise_year }}</option>{% endfor %}</select></div>
+      <button class="btn-primary" type="submit">Filtrar</button>
+    </form>
+    <div class="history-table-wrap"><table class="table elegant history-table interest-history-table"><thead><tr><th>Empresa</th><th>Ejercicio</th><th>Fecha del cálculo</th><th>Acciones</th></tr></thead><tbody>
+      {% for item in interest_calculations %}
+      <tr>
+        <td><strong class="history-company-name">{{ item.company }}</strong></td>
+        <td>{{ item.exercise_year }}</td>
+        <td class="history-date">{{ item.created_at[:16].replace('T',' ') }}</td>
+        <td><div class="history-row-actions">
+          <a class="interest-open-link" href="{{ url_for('intereses_ebitda',calculation_id=item.id) }}">Abrir cálculo</a>
+          <form method="post" action="{{ url_for('eliminar_calculo_intereses',calculation_id=item.id) }}" onsubmit="return confirm('¿Eliminar este cálculo de intereses y EBITDA?')">
+            <input type="hidden" name="interest_q" value="{{ interest_q }}">
+            <input type="hidden" name="interest_year" value="{{ interest_year }}">
+            <button title="Eliminar cálculo" aria-label="Eliminar cálculo de {{ item.company }} del ejercicio {{ item.exercise_year }}" class="history-delete-button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16m-10 4v7m4-7v7M6 7l1 14h10l1-14M9 7V4h6v3"/></svg></button>
+          </form>
+        </div></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4"><div class="empty"><span>▤</span><b>No hay cálculos registrados</b><p>Los análisis guardados desde Intereses y EBITDA aparecerán aquí.</p></div></td></tr>
+      {% endfor %}
+    </tbody></table></div>
+    <div class="history-table-footer"><span>Mostrando {{ interest_range_start }} – {{ interest_range_end }} de {{ total_interest_calculations }} cálculos</span>
+      {% if interest_page_count>1 %}<nav class="history-pagination" aria-label="Páginas de cálculos de intereses">
+        <a class="history-page-arrow" href="{{ interest_history_page_url(1) }}" aria-label="Primera página">«</a>
+        <a class="history-page-arrow" href="{{ interest_history_page_url(interest_page-1 if interest_page>1 else 1) }}" aria-label="Página anterior">‹</a>
+        {% for page_number in interest_page_numbers %}<a class="history-page-number {% if page_number==interest_page %}active{% endif %}" href="{{ interest_history_page_url(page_number) }}" {% if page_number==interest_page %}aria-current="page"{% endif %}>{{ page_number }}</a>{% endfor %}
+        <a class="history-page-arrow" href="{{ interest_history_page_url(interest_page+1 if interest_page<interest_page_count else interest_page_count) }}" aria-label="Página siguiente">›</a>
+        <a class="history-page-arrow" href="{{ interest_history_page_url(interest_page_count) }}" aria-label="Última página">»</a>
+      </nav>{% endif %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

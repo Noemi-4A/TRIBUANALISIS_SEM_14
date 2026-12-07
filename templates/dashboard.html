@@ -1,0 +1,45 @@
+{% extends 'base.html' %}{% block content %}
+<div class="dashboard-page">
+<section class="dashboard-banner">
+<div class="banner-ribbon" aria-hidden="true"></div>
+<div class="banner-copy"><span class="eyebrow">DIAGNÓSTICO TRIBUTARIO · SEMANA 14</span><h1>Gastos, intereses y jurisdicciones<br class="desktop-break"> de baja o nula imposición</h1><p>Analiza operaciones de financiamiento, proveedores del exterior y gastos sujetos a límites, identificando posibles reparos tributarios.</p><a class="banner-button" href="{{ url_for('nuevo_analisis') }}">Analizar una operación <span aria-hidden="true">→</span></a></div>
+<div class="banner-art"><img src="{{ url_for('static',filename='images/dashboard-hero.png') }}" alt="Globo con rutas internacionales, documentación y monedas"></div>
+</section>
+
+<section class="dashboard-section activity-section">
+<div class="dashboard-section-heading"><div><span class="eyebrow">RESUMEN DE ACTIVIDAD</span><h2>Tu diagnóstico empresarial</h2></div><a href="{{ url_for('historial') }}">Ver historial completo <span aria-hidden="true">→</span></a></div>
+<div class="dashboard-stats">
+<article class="dashboard-stat stat-rose"><span class="stat-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="8" rx="9" ry="4"/><path d="M7 8v5c0 2 4 4 9 4s9-2 9-4V8m-18 5v5c0 2 4 4 9 4m9-9v5c0 2-4 4-9 4m-9-4v5c0 2 4 4 9 4s9-2 9-4v-5"/></svg></span><div><span>Operaciones analizadas</span><b>{{ stats.total or 0 }}</b><small>Registros de tu cuenta</small></div></article>
+<article class="dashboard-stat stat-blue"><span class="stat-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M24 7 8 25M11 8h.1M23 24h.1"/><circle cx="11" cy="8" r="4"/><circle cx="23" cy="24" r="4"/></svg></span><div><span>Potencialmente no deducibles</span><b>{{ stats.nondeductible or 0 }}</b><small>Revisión por restricción normativa</small></div></article>
+<article class="dashboard-stat stat-peach"><span class="stat-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5v22M7 9h18M10 9l-6 11h12L10 9Zm12 0-6 11h12L22 9ZM11 27h10"/></svg></span><div><span>Sujetas a límite</span><b>{{ stats.limited or 0 }}</b><small>Evaluar tope y cálculo del límite</small></div></article>
+<article class="dashboard-stat stat-rose"><span class="stat-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4h12l6 6v18H8a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z"/><path d="M19 4v7h7M11 15h10m-10 4h6"/><circle cx="23" cy="23" r="6"/><path d="m21 21 4 4m0-4-4 4"/></svg></span><div><span>Condicionados</span><b>{{ stats.conditioned or 0 }}</b><small>Verificar requisitos y sustento</small></div></article>
+<article class="dashboard-stat stat-lilac"><span class="stat-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 28h22M8 28V12h16v16M12 12V6h8v6M13 17h2m4 0h2m-8 5h2m4 0h2"/></svg></span><div><span>Operaciones con baja o nula imposición</span><b>{{ stats.special_jurisdiction or 0 }}</b><small>Revisión de jurisdicciones y regímenes</small></div></article>
+<article class="dashboard-stat stat-lilac"><span class="stat-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m16 4 12 6-12 6L4 10l12-6Zm-12 12 12 6 12-6M4 22l12 6 12-6"/></svg></span><div><span>Pendientes de revisión</span><b>{{ stats.review or 0 }}</b><small>Información o validación adicional</small></div></article>
+</div></section>
+
+<section class="dashboard-section indicators-section">
+<div class="dashboard-section-heading"><div><span class="eyebrow">LECTURA DE RESULTADOS</span><h2>Indicadores tributarios</h2></div></div>
+<div class="indicator-grid">
+<article class="indicator-card classification-card"><div class="indicator-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V12h4v8m4 0V7h4v13m4 0V3h4v17"/></svg><h3>Clasificación tributaria</h3></div><div class="donut-layout"><div class="donut-wrap"><canvas id="classificationChart" aria-label="Distribución de operaciones por clasificación"></canvas><div class="donut-center"><b>{{ stats.total or 0 }}</b><span>operaciones</span></div></div><ul class="chart-legend">{% for item in cats %}<li><i class="legend-dot legend-{{ loop.index0 }}"></i><span>{{ item.label }}</span><b>{{ '%.1f'|format((item.n * 100 / stats.total) if stats.total else 0) }}%</b></li>{% else %}<li class="legend-empty">Sin operaciones registradas</li>{% endfor %}</ul></div></article>
+<article class="indicator-card jurisdiction-card"><div class="indicator-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 6-6 4 3 8-9M15 5h6v6"/></svg><h3>Operaciones por jurisdicción</h3></div><div class="bar-chart-wrap"><canvas id="jurisdictionChart" aria-label="Operaciones registradas por grupo de jurisdicción"></canvas>{% if not (country_groups['Anexo 1'] or country_groups['Nacional'] or country_groups['Otras jurisdicciones']) %}<div class="chart-empty">Aún no hay operaciones con jurisdicción registrada.</div>{% endif %}</div></article>
+<article class="indicator-card geographic-card"><div class="indicator-title"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18m-9-9a15 15 0 0 1 0 18m0-18a15 15 0 0 0 0 18"/></svg><h3>Distribución geográfica de operaciones</h3></div><div class="geo-content"><div class="geo-map"><img src="{{ url_for('static',filename='images/world-map-operations.png') }}" alt="Mapa mundial ilustrativo con marcadores de operaciones"></div><aside class="geo-summary"><div class="geo-count"><span class="pin-symbol">●</span><span>Jurisdicciones<br>identificadas</span><b>{{ identified_jurisdictions }}</b></div><div class="geo-key"><i class="key-dot annex-key"></i><span>Anexo 1</span><b>{{ country_groups['Anexo 1'] }}</b></div><div class="geo-key"><i class="key-dot other-key"></i><span>Nacional / otras</span><b>{{ country_groups['Nacional'] + country_groups['Otras jurisdicciones'] }}</b></div></aside></div></article>
+</div></section>
+
+<section class="dashboard-section shortcuts-section">
+<div class="dashboard-section-heading"><div><span class="eyebrow">ACCESOS DIRECTOS</span><h2>Continúa tu análisis</h2></div></div>
+<div class="dashboard-shortcuts">
+<a href="{{ url_for('nuevo_analisis') }}"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 3h13l6 6v11M20 3v7h6M10 15h10m-10 5h7"/><path d="M7 3a3 3 0 0 0-3 3v21h18m1-3 5 5m-1-8a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z"/></svg><span><b>Analizar nueva operación</b><small>Registrar operación y determinar alertas</small></span><i>›</i></a>
+<a href="{{ url_for('intereses_ebitda') }}"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M25 5H8l9 11-9 11h17"/></svg><span><b>Calcular intereses y EBITDA</b><small>Aplicar límite y revisar el gasto</small></span><i>›</i></a>
+<a href="{{ url_for('jurisdicciones') }}"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path d="M4 16h24M16 4a19 19 0 0 1 0 24m0-24a19 19 0 0 0 0 24"/></svg><span><b>Consultar jurisdicciones</b><small>Revisar países de baja o nula imposición</small></span><i>›</i></a>
+<a href="{{ url_for('informes') }}"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 3h13l6 6v20H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Z"/><path d="M20 3v7h6M10 16h12m-12 5h12"/></svg><span><b>Generar informe tributario</b><small>Operaciones sujetas a reglas especiales</small></span><i>›</i></a>
+</div></section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script><script>
+const categories={{ cats|tojson }};
+const groupLabels=['Anexo 1','Nacional','Otras jurisdicciones'];
+const groupCounts=[{{ country_groups['Anexo 1'] }},{{ country_groups['Nacional'] }},{{ country_groups['Otras jurisdicciones'] }}];
+const palette=['#94123f','#ed6c78','#ef9da5','#142c59','#c7b4c6'];
+new Chart(document.getElementById('classificationChart'),{type:'doughnut',data:{labels:categories.map(item=>item.label),datasets:[{data:categories.map(item=>item.n),backgroundColor:palette,borderWidth:1,borderColor:'#fff',hoverOffset:3}]},options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{display:false},tooltip:{enabled:categories.length>0}}}});
+new Chart(document.getElementById('jurisdictionChart'),{type:'bar',data:{labels:groupLabels,datasets:[{data:groupCounts,backgroundColor:['#94123f','#ed9ca5','#f4c2c3'],borderRadius:3,barThickness:11}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{enabled:groupCounts.some(value=>value>0)}},scales:{x:{beginAtZero:true,ticks:{stepSize:1,color:'#26344f',font:{size:9}},grid:{color:'#eadfe1'},border:{display:false}},y:{ticks:{color:'#26344f',font:{size:9}},grid:{display:false},border:{display:false}}}}});
+</script>{% endblock %}

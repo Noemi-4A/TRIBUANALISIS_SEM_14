@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block content %}
+{% set selected_kind=case.operation_type if case else (example.operation_type if example else '') %}
+<div class="analysis-page">
+  <section class="analysis-banner">
+    <div class="analysis-banner-copy">
+      <span class="eyebrow">MÓDULO PRINCIPAL · EVALUACIÓN PRELIMINAR</span>
+      <h1>{{ 'Editar análisis' if editing else 'Analiza una operación empresarial' }}</h1>
+      <p>Registra los hechos de la operación y evalúa si existen gastos no deducibles, limitados o condicionados, intereses, EBITDA tributario y/o relación con jurisdicciones de baja o nula imposición.</p>
+    </div>
+    <img class="analysis-banner-art" src="{{ url_for('static',filename='images/analysis-operation-hero.png') }}" alt="Globo de comercio internacional, monedas y documento financiero bajo análisis">
+  </section>
+
+  <form method="post" enctype="multipart/form-data" class="analysis-form">
+    <section class="panel analysis-section">
+      <div class="analysis-section-heading">
+        <span class="analysis-step">01</span>
+        <span class="analysis-section-icon" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><path d="M7 28V6.5A2.5 2.5 0 0 1 9.5 4h13A2.5 2.5 0 0 1 25 6.5V28M4 28h24M12 9h2m5 0h2m-9 5h2m5 0h2m-9 5h2m5 0h2m-7 9v-5h4v5"/></svg>
+        </span>
+        <div><h2>Información general</h2><p>Identifica la empresa, el ejercicio y la operación evaluada.</p></div>
+      </div>
+      <div class="analysis-fields general-fields">
+        <div class="field-company"><label>Empresa <span class="required-mark">*</span></label><input name="company" required value="{{ case.company if case else (example.company if example else '') }}" placeholder="Razón social"></div>
+        <div class="field-ruc"><label>RUC</label><input name="ruc" inputmode="numeric" maxlength="11" value="{{ case.ruc if case else '' }}" placeholder="11 dígitos"></div>
+        <div class="field-year"><label>Ejercicio gravable <span class="required-mark">*</span></label><input type="number" min="2000" max="{{ current_year+1 }}" name="tax_year" required value="{{ case.tax_year if case and case.tax_year else current_year }}"></div>
+        <div class="field-date"><label>Fecha de operación</label><input type="date" name="operation_date" value="{{ case.operation_date if case else '' }}"></div>
+        <div class="field-amount"><label>Importe contabilizado <span class="required-mark">*</span></label><input type="number" step="0.01" min="0" name="amount" required value="{{ case.amount if case else (example.amount if example else '0') }}"></div>
+        <div class="field-currency"><label>Moneda</label><select name="currency"><option value="PEN" {% if not case or case.currency=='PEN' %}selected{% endif %}>PEN · Sol</option><option value="USD" {% if case and case.currency=='USD' %}selected{% endif %}>USD · Dólar</option><option value="EUR" {% if case and case.currency=='EUR' %}selected{% endif %}>EUR · Euro</option></select></div>
+        <div class="field-kind"><label>Tipo de gasto u operación <span class="required-mark">*</span></label><select name="operation_type" required>
+          {% for kind in ['Servicios del exterior','Servicios de consultoría','Intereses y financiamiento','Préstamos internacionales','Regalías','Licencias de software','Asesoría empresarial','Arrendamiento','Seguros y reaseguros','Transporte internacional','Operaciones comerciales','Adquisición de bienes','Compra de bienes','Servicio','Alquiler','Publicidad','Representación','Viaje o viáticos','Vehículo','Intereses o préstamo','Gasto personal','Otras operaciones'] %}<option value="{{ kind }}" {% if selected_kind==kind %}selected{% endif %}>{{ kind }}</option>{% endfor %}
+        </select></div>
+        <div class="field-description"><label>Descripción de la operación <span class="required-mark">*</span></label><textarea name="description" rows="2" required placeholder="¿Qué se contrató, adquirió o pagó y para qué lo utilizó la empresa?">{{ case.description if case else (example.description if example else '') }}</textarea></div>
+      </div>
+    </section>
+
+    <section class="panel analysis-section">
+      <div class="analysis-section-heading">
+        <span class="analysis-step">02</span>
+        <span class="analysis-section-icon" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12"/><path d="M4.5 16h23M16 4a18 18 0 0 1 0 24M16 4a18 18 0 0 0 0 24M7.5 8.5h17m-17 15h17"/></svg>
+        </span>
+        <div><h2>Proveedor y jurisdicción</h2><p>Evalúa la residencia fiscal del proveedor y su vinculación con jurisdicciones de baja o nula imposición.</p></div>
+      </div>
+      <div class="analysis-fields supplier-fields">
+        <div class="field-supplier"><label>Razón social del proveedor</label><input name="supplier_name" value="{{ case.supplier_name if case else '' }}" placeholder="Nombre o denominación"></div>
+        <div class="field-country"><label>País o territorio de residencia fiscal</label><input name="supplier_country" list="countryOptions" value="{{ case.supplier_country if case else '' }}" placeholder="Escribe para buscar"><datalist id="countryOptions">{% for j in jurisdictions or [] %}<option value="{{ j.name }}">{% endfor %}</datalist></div>
+        <aside class="jurisdiction-warning"><img src="{{ url_for('static',filename='images/jurisdiction-warning.png') }}" alt="" aria-hidden="true"><p>Considera países o territorios de baja o nula imposición y paraísos fiscales (Anexo 1 de la LIR).</p></aside>
+        <div class="field-address"><label>Dirección del proveedor</label><input name="supplier_address" value="{{ case.supplier_address if case else '' }}"></div>
+        <div class="field-supplier-type"><label>Tipo de proveedor</label><select name="supplier_type"><option value="">No determinado</option>{% for option in ['Persona natural domiciliada','Persona jurídica domiciliada','No domiciliado','Entidad financiera','Otro'] %}<option value="{{ option }}" {% if case and case.supplier_type==option %}selected{% endif %}>{{ option }}</option>{% endfor %}</select></div>
+        <div class="field-related"><label>¿Es parte vinculada?</label><select name="related_party"><option value="desconocido">No determinado</option><option value="si" {% if case and case.related_party=='si' %}selected{% endif %}>Sí</option><option value="no" {% if case and case.related_party=='no' %}selected{% endif %}>No</option></select></div>
+        <div class="field-intermediary"><label>¿Existe intermediario?</label><select name="intermediary"><option value="desconocido">No determinado</option><option value="si" {% if case and case.intermediary=='si' %}selected{% endif %}>Sí</option><option value="no" {% if case and case.intermediary=='no' %}selected{% endif %}>No</option></select></div>
+        <div class="field-preferential"><label>¿Está sujeto a un régimen fiscal especial?</label><select name="preferential_regime"><option value="desconocido">No se conoce / por verificar</option><option value="si" {% if case and case.preferential_regime=='si' %}selected{% endif %}>Sí, requiere evaluación</option><option value="no" {% if case and case.preferential_regime=='no' %}selected{% endif %}>Se verificó que no</option></select></div>
+        <div class="field-regime"><label>¿Se conoce el régimen tributario del proveedor?</label><select name="regime_known"><option value="desconocido">No se conoce</option><option value="si" {% if case and case.regime_known=='si' %}selected{% endif %}>Sí</option><option value="no" {% if case and case.regime_known=='no' %}selected{% endif %}>No</option></select></div>
+      </div>
+    </section>
+
+    <section class="panel analysis-section">
+      <div class="analysis-section-heading">
+        <span class="analysis-step">03</span>
+        <span class="analysis-section-icon" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><path d="m16 4 12 6-12 6L4 10zM4 16l12 6 12-6M4 22l12 6 12-6"/></svg>
+        </span>
+        <div><h2>Causalidad y sustento</h2><p>Verifica la relación con la actividad de la empresa y la documentación de respaldo.</p></div>
+      </div>
+      <div class="analysis-fields support-fields">
+        <div><label>¿Se relaciona con la actividad empresarial?</label><select name="business_related" required><option value="">Selecciona</option><option value="si" {% if (example and example.business_related=='si') or (case and case.business_related=='si') %}selected{% endif %}>Sí</option><option value="no" {% if (example and example.business_related=='no') or (case and case.business_related=='no') %}selected{% endif %}>No, es ajena o personal</option><option value="no_se" {% if case and case.business_related=='no_se' %}selected{% endif %}>No se sabe / falta información</option></select></div>
+        <div><label>¿Cuenta con comprobante válido?</label><select name="has_receipt" required><option value="">Selecciona</option><option value="si" {% if (example and example.has_receipt=='si') or (case and case.has_receipt=='si') %}selected{% endif %}>Sí</option><option value="no" {% if (example and example.has_receipt=='no') or (case and case.has_receipt=='no') %}selected{% endif %}>No</option><option value="pendiente" {% if case and case.has_receipt=='pendiente' %}selected{% endif %}>Pendiente de verificar</option></select></div>
+        <div><label>Medio de pago</label><select name="payment_method"><option value="">No determinado</option>{% for option in ['Transferencia','Tarjeta','Efectivo','Cheque','Otro'] %}<option value="{{ option }}" {% if (example and example.payment_method==option) or (case and case.payment_method==option) %}selected{% endif %}>{{ option }}</option>{% endfor %}</select></div>
+        <div><label>Adjuntar documentación (PDF, JPG, JPEG, PNG, XLSX)</label><input type="file" name="document" accept=".pdf,.jpg,.jpeg,.png,.xlsx"></div>
+      </div>
+    </section>
+
+    <div class="analysis-form-footer">
+      <p class="analysis-hint"><span aria-hidden="true">i</span>El sistema registra documentos con nombre seguro. Los resultados son preliminares: si falta información, la operación queda pendiente de revisión.</p>
+      <div class="form-actions"><a class="btn-outline" href="{{ url_for('dashboard') }}">Cancelar</a><button type="submit" class="btn-primary"><span aria-hidden="true">➤</span>{{ 'Guardar y recalcular' if editing else 'Analizar y registrar operación' }}</button></div>
+    </div>
+  </form>
+</div>
+{% endblock %}
